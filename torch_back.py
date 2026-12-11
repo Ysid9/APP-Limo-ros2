@@ -52,7 +52,17 @@ class PioneerNN(nn.Module):
         with torch.no_grad():
             self.hidden.weight.copy_(input_weights.t())
             self.output.weight.copy_(output_weights.t())
-            
+
+            # Biais : absents des fichiers sauvegardés avant cette correction
+            if "hidden_bias" in json_obj and "output_bias" in json_obj:
+                self.hidden.bias.copy_(torch.tensor(json_obj["hidden_bias"], dtype=torch.float32))
+                self.output.bias.copy_(torch.tensor(json_obj["output_bias"], dtype=torch.float32))
+            else:
+                self.hidden.bias.zero_()
+                self.output.bias.zero_()
+                print("ATTENTION : ce fichier ne contient pas les biais (ancien format), "
+                      "biais mis à zéro. Le réseau rechargé n'est pas exactement celui qui a été entraîné.")
+
     def save_weights_to_json(self):
         """Convertir les poids en format JSON compatible avec l'original"""
         input_weights = []
@@ -77,4 +87,6 @@ class PioneerNN(nn.Module):
             "output_size": self.output_size,
             "input_weights": input_weights,
             "output_weights": output_weights,
+            "hidden_bias": [float(b) for b in self.hidden.bias.detach()],
+            "output_bias": [float(b) for b in self.output.bias.detach()],
         }
